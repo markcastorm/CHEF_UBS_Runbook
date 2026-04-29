@@ -469,35 +469,11 @@ class UBSPDFParserV2:
 
     def calculate_aggregated_percentages(self, percentages):
         """
-        Calculate aggregated percentages ONLY from main sections.
-        BONDS = main Bonds section only (NOT Investment funds bonds)
-        EQUITIES = main Equity securities only (NOT Investment funds equity)
-        REALESTATE = main Real estate/property only (NOT Investment funds real estate)
+        No-op: BONDS, EQUITIES, REALESTATE aggregates are NOT calculated.
+        We only extract values that directly appear as rows in the PDF.
+        If the PDF has no standalone Bonds/Equities/Real estate rows,
+        those fields remain empty in the output.
         """
-        # Calculate BONDS (ONLY main section)
-        bonds_total = sum([
-            percentages.get('NONINVESTDOMESTICBONDS', 0),
-            percentages.get('NONINVESTFOREIGNBONDSRATED', 0)
-        ])
-
-        # Calculate EQUITIES (ONLY main section)
-        equities_total = sum([
-            percentages.get('DOMESTICEQUITYSECURITIES', 0),
-            percentages.get('FOREIGNEQUITYSECURITIES', 0)
-        ])
-
-        # Calculate REALESTATE (ONLY main section)
-        realestate_total = sum([
-            percentages.get('DOMESTICREALESTATE', 0),
-            percentages.get('FOREIGNREALESTATE', 0)
-        ])
-
-        percentages['BONDS'] = bonds_total
-        percentages['EQUITIES'] = equities_total
-        percentages['REALESTATE'] = realestate_total
-
-        self.logger.info(f"Calculated aggregated percentages - Bonds: {bonds_total}%, Equities: {equities_total}%, Real Estate: {realestate_total}%")
-
         return percentages
 
     def validate_extracted_data(self, data_list):
@@ -529,17 +505,11 @@ class UBSPDFParserV2:
                 self.logger.warning(f"{year}: Total assets {total_assets}M seems unusual")
 
             # Validation 3: Check we have key asset classes
-            required_classes = ['CASH', 'DOMESTICEQUITYSECURITIES', 'FOREIGNEQUITYSECURITIES']
+            required_classes = ['CASH']
             missing = [cls for cls in required_classes if cls not in percentages]
             if missing:
                 warnings.append(f"{year}: Missing required asset classes: {missing}")
                 self.logger.warning(f"{year}: Missing asset classes: {missing}")
-
-            # Validation 4: Check aggregated values exist
-            if 'BONDS' not in percentages or 'EQUITIES' not in percentages or 'REALESTATE' not in percentages:
-                warnings.append(f"{year}: Missing aggregated percentages")
-                is_valid = False
-                self.logger.error(f"{year}: Aggregated percentages not calculated")
 
         return is_valid, warnings
 
